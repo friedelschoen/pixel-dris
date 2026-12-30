@@ -13,8 +13,9 @@ import (
 )
 
 type Face struct {
-	glyphs map[rune]*Glyph
+	Spacing int
 
+	glyphs  map[rune]*Glyph
 	ascent  int
 	descent int
 }
@@ -23,7 +24,8 @@ var _ font.Face = (*Face)(nil)
 
 func Decode(reader io.Reader) (*Face, error) {
 	face := &Face{
-		glyphs: make(map[rune]*Glyph),
+		Spacing: 1,
+		glyphs:  make(map[rune]*Glyph),
 	}
 
 	scanner := bufio.NewScanner(reader)
@@ -230,7 +232,7 @@ func (face *Face) GlyphAdvance(chr rune) (advance fixed.Int26_6, ok bool) {
 }
 
 func (face *Face) Kern(r0, r1 rune) fixed.Int26_6 {
-	return 0
+	return fixed.I(face.Spacing)
 }
 
 func (face *Face) Metrics() font.Metrics {
