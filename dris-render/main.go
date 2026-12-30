@@ -16,6 +16,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/friedelschoen/pixel-dris/dris-render/bdffont"
+	"tinygo.org/x/bluetooth"
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/plan9font"
@@ -58,6 +59,7 @@ func loadFont(fontpath string) (font.Face, error) {
 func run() error {
 	fontPath := flag.String("font", "", "Path to font file (BDF, TTF, OTF or Plan 9)")
 	stops := flag.String("stops", "", "Comma-separated stop identifiers (OWNER:POINT)")
+	adapter := flag.String("adapter", "", "Bluetooth adapter to the display")
 	address := flag.String("address", "", "Bluetooth address of the display")
 	gifPath := flag.String("gif", "", "Write rendered animations to a GIF file")
 	verbose := flag.Bool("verbose", false, "Enable debug logging")
@@ -75,6 +77,10 @@ func run() error {
 	}
 	if *verbose {
 		slog.SetLogLoggerLevel(slog.LevelDebug)
+	}
+
+	if *adapter != "" {
+		bluetooth.DefaultAdapter = bluetooth.NewAdapter(*adapter)
 	}
 
 	keys := []string{}
