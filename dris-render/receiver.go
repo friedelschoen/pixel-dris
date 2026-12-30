@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/yyewolf/go-ipxl"
 )
 
 // recv consumes one complete page animation. Send blocks for one playback
@@ -73,7 +75,6 @@ func (recv *TerminalReceiver) loop() {
 		recv.mu.Unlock()
 		time.Sleep(sleep)
 	}
-	io.WriteString(recv.Output, "\x1b[0m\x1b[?25h\x1b[?1049l")
 }
 
 func (recv *TerminalReceiver) Connect(ctx context.Context) error {
@@ -93,6 +94,7 @@ func (recv *TerminalReceiver) Connect(ctx context.Context) error {
 
 func (recv *TerminalReceiver) Close() error {
 	recv.connected = false
+	io.WriteString(recv.Output, "\x1b[0m\x1b[?25h\x1b[?1049l")
 	return nil
 }
 
@@ -148,9 +150,8 @@ func (recv *FileReceiver) Send(ctx context.Context, animation *gif.GIF) error {
 }
 
 type BluetoothReceiver struct {
-	Address    string
-	BridgePath string
-	client     *bridgeClient
+	Address string
+	client  ipxl.Display
 }
 
 func (recv *BluetoothReceiver) Connect(ctx context.Context) error {
@@ -160,8 +161,8 @@ func (recv *BluetoothReceiver) Connect(ctx context.Context) error {
 	if recv.client != nil {
 		return nil
 	}
-	client, err := startBridge(ctx, recv.BridgePath, recv.Address)
-	if err != nil {
+	client := ipxl.NewDisplay(recv.Address)
+	if err := client.Connect(ctx); err != nil {
 		return err
 	}
 	recv.client = client
@@ -170,7 +171,7 @@ func (recv *BluetoothReceiver) Connect(ctx context.Context) error {
 
 func (recv *BluetoothReceiver) Close() error {
 	if recv.client != nil {
-		recv.client.close()
+		recv.client.Disconnect()
 		recv.client = nil
 	}
 	return nil
@@ -187,7 +188,7 @@ func (recv *BluetoothReceiver) Send(ctx context.Context, animation *gif.GIF) err
 	if err := gif.EncodeAll(&buffer, animation); err != nil {
 		return err
 	}
-	if err := recv.client.send(buffer.Bytes()); err != nil {
+	if err := recv.client.SendGIF(ctx, buffer.Bytes()); err != nil {
 		return err
 	}
 	slog.Info("GIF uploaded", "bytes", buffer.Len())

@@ -60,7 +60,6 @@ func run() error {
 	stops := flag.String("stops", "", "Comma-separated stop identifiers (OWNER:POINT)")
 	address := flag.String("address", "", "Bluetooth address of the display")
 	gifPath := flag.String("gif", "", "Write rendered animations to a GIF file")
-	bridge := flag.String("bridge", "ipixel_bridge.py", "Path to the Python Bluetooth bridge")
 	verbose := flag.Bool("verbose", false, "Enable debug logging")
 	help := flag.Bool("help", false, "Show usage information and exit")
 	flag.Parse()
@@ -111,7 +110,7 @@ func run() error {
 	defer cancel()
 	var receiver Receiver
 	if *address != "" {
-		receiver = &BluetoothReceiver{Address: *address, BridgePath: *bridge}
+		receiver = &BluetoothReceiver{Address: *address}
 	} else {
 		logFile, err := os.OpenFile("dris-render.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
 		if err != nil {
@@ -195,7 +194,6 @@ func run() error {
 			}
 
 			slog.Warn("Bluetooth upload", "error", err)
-			receiver.Close()
 			continue
 		}
 
